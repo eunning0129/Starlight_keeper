@@ -1734,7 +1734,7 @@ async def cmd_cancels(inter: discord.Interaction, 유저: Optional[discord.Membe
 
 @bot.tree.command(name="주사위", description="1부터 6까지 주사위를 던집니다.")
 async def cmd_dice(inter: discord.Interaction):
-    await inter.response.send_message(f"🎲 {inter.user.mention} 님의 주사위: **{random.randint(1, 6)}**",
+    await inter.response.send_message(f"🎲 {inter.user.display_name} 님의 주사위: **{random.randint(1, 6)}**",
                                       allowed_mentions=discord.AllowedMentions.none())
 
 
