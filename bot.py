@@ -2039,15 +2039,16 @@ async def on_member_remove(member: discord.Member):
 
 @bot.event
 async def on_ready():
-    print(f"현재 가입 서버 수: {len(bot.guilds)}")
+        print(f"현재 가입 서버 수: {len(bot.guilds)}", flush=True)
 
-for guild in bot.guilds:
-    print(
-        f"서버명: {guild.name} | "
-        f"서버 ID: {guild.id} | "
-        f"멤버 수: {guild.member_count} | "
-        f"소유자 ID: {guild.owner_id}"
-    )
+    for guild in bot.guilds:
+        print(
+            f"서버명: {guild.name} | "
+            f"서버 ID: {guild.id} | "
+            f"멤버 수: {guild.member_count} | "
+            f"서버 소유자 ID: {guild.owner_id}",
+            flush=True
+        )
     print(f"✅ {bot.user} 로그인 완료 · 진행 중인 내전 {len(sessions)}건 복구")
     for g in bot.guilds:
         if not log_channel(g):
