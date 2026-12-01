@@ -2039,7 +2039,7 @@ async def on_member_remove(member: discord.Member):
 
 @bot.event
 async def on_ready():
-        print(f"현재 가입 서버 수: {len(bot.guilds)}", flush=True)
+    print(f"현재 가입 서버 수: {len(bot.guilds)}", flush=True)
 
     for guild in bot.guilds:
         print(
