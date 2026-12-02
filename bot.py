@@ -2079,10 +2079,23 @@ def event_balance(g,s):
 def event_embed(g,s):
     em=discord.Embed(title='⚔️ 이벤트 칼바람 내전 '+{'recruit':'모집','full':'팀 배정','playing':'진행 중','finished':'종료'}[s['stage']],color=0xEC8EBC)
     def n(uid):return display_member_name(g,uid)
-    if s['stage']=='recruit':
-        em.add_field(name='팀장',value='\n'.join(map(n,s['captains'])),inline=False)
-        em.add_field(name=f'참가자 {len(s["players"])}/{4*len(s["captains"])}',value='\n'.join(f'{i+1}. {n(u)}' for i,u in enumerate(s['players'])) or '모집 중',inline=False)
-    else:
+    if s['stage'] in ('recruit','full'):
+        em.add_field(name='👑 팀장',value='\n'.join(map(n,s['captains'])),inline=False)
+        count, maximum = len(s['players']), 4*len(s['captains'])
+        em.description = f"{'▰'*count}{'▱'*(maximum-count)}  **{count}/{maximum}** · {maximum-count}자리 남음"
+        lines=[]
+        for i,u in enumerate(s['players'],1):
+            member=g.get_member(u)
+            tier=parse_nick(member.display_name if member else '')[1]
+            lines.append(f'`{i:>2}.` {tier_emoji(tier)} **{n(u)}**')
+        # Keep the roster continuous; use the embed description when a field would exceed Discord's limit.
+        roster = '\n'.join(lines) or '아직 아무도 없습니다'
+        heading = f'🟢 내전 참가 ({count}/{maximum})'
+        if len(roster) <= 1024:
+            em.add_field(name=heading, value=roster, inline=False)
+        else:
+            em.description += '\n\n**' + heading + '**\n' + roster
+    if s['stage'] != 'recruit':
         for i,t in enumerate(s['teams']):em.add_field(name=f'{i+1}팀',value='👑 '+n(t[0])+'\n'+'\n'.join(map(n,t[1:])),inline=False)
     em.set_footer(text='일반 참가자 응모권 1장 · 하루 최대 3장 · 팀장 제외')
     return em
@@ -2147,6 +2160,26 @@ async def event_open(inter:discord.Interaction,팀장수:app_commands.Range[int,
         if EVENTS.get(inter.channel_id,{}).get('stage') in ('recruit','full','playing'):return await eph(inter,'진행 중인 이벤트가 있습니다.')
         s=dict(channel_id=inter.channel_id,guild_id=inter.guild_id,event_key=str(inter.id),captains=[m.id for m in cs],players=[],stage='recruit')
         msg=await inter.channel.send(embed=event_embed(inter.guild,s),view=event_view(s));s['message_id']=msg.id;EVENTS[inter.channel_id]=s;event_save(s);await eph(inter,'모집 시작')
+
+@bot.tree.command(name='이벤트내전모집취소',description='이벤트 내전을 즉시 취소합니다.')
+async def event_cancel(inter:discord.Interaction):
+    if inter.guild_id!=ALLOWED_GUILD_ID or inter.channel_id!=config.EVENT_CHANNEL_ID or not event_staff(inter.user):
+        return await eph(inter,'이벤트 신청방 관리진 전용입니다.')
+    await inter.response.defer(ephemeral=True)
+    async with locks[inter.channel_id]:
+        s=EVENTS.get(inter.channel_id)
+        if not s or s['stage']=='finished':return await eph(inter,'취소할 이벤트 내전이 없습니다.')
+        r=await ticket_call(s,'cancel_event')
+        if not r.get('ok'):return await eph(inter,r.get('error','취소 실패 · 다시 시도해 주세요.'))
+        try:
+            msg=await inter.channel.fetch_message(s['message_id'])
+            await msg.delete()
+        except discord.NotFound:pass
+        except discord.HTTPException:
+            return await eph(inter,'응모권 예약은 해제됐지만 모집글 삭제에 실패했습니다. 권한 확인 후 취소 명령어를 다시 실행해 주세요.')
+        with db.conn:db.conn.execute('DELETE FROM event_sessions WHERE channel_id=?',(inter.channel_id,))
+        EVENTS.pop(inter.channel_id,None)
+        await eph(inter,'이벤트 내전 모집이 취소되었습니다. 다시 모집할 수 있습니다.')
 
 @bot.event
 async def setup_hook():
