@@ -138,4 +138,4 @@ CANCEL_LOG_CHANNEL_ID = int(os.getenv("CANCEL_LOG_CHANNEL_ID") or CANCEL_LOG_CHA
 WEEKLY_WINRATE_CHANNEL_ID = int(os.getenv("WEEKLY_WINRATE_CHANNEL_ID") or 0)
 
 EVENT_CHANNEL_ID = 1577690886794510336
-EVENT_STAFF = ["관리자", "보조관리자", "매니저"]
+EVENT_STAFF = ["관리자", "보조관리자", "위장티어 담당", "내전관리자"]
