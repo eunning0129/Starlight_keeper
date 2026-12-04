@@ -2228,7 +2228,7 @@ async def event_action(inter,action):
 async def event_open(inter:discord.Interaction,팀장수:app_commands.Range[int,2,5],팀장1:discord.Member,팀장2:discord.Member,팀장3:Optional[discord.Member]=None,팀장4:Optional[discord.Member]=None,팀장5:Optional[discord.Member]=None):
     if inter.guild_id!=ALLOWED_GUILD_ID or inter.channel_id!=config.EVENT_CHANNEL_ID or not event_staff(inter.user):return await eph(inter,'이벤트 신청방 관리진 전용입니다.')
     cs=[m for m in (팀장1,팀장2,팀장3,팀장4,팀장5) if m]
-    if len(cs)!=팀장수 or len({m.id for m in cs})!=팀장수 or any(not has_role(m,['관리자']) for m in cs):return await eph(inter,'팀장 수와 관리자 역할을 확인해 주세요.')
+    if len(cs)!=팀장수 or len({m.id for m in cs})!=팀장수 or any(not has_role(m, config.EVENT_STAFF) for m in cs):return await eph(inter,'팀장 수와 관리자 역할을 확인해 주세요.')
     await inter.response.defer(ephemeral=True)
     async with locks[inter.channel_id]:
         if EVENTS.get(inter.channel_id,{}).get('stage') in ('recruit','full','playing'):return await eph(inter,'진행 중인 이벤트가 있습니다.')
